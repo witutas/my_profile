@@ -1,85 +1,139 @@
 "use client";
-import { useRef, useState } from "react";
-import { Trophy, ChevronRight, ChevronLeft, Shield, Rocket, Bot, BarChart3 } from "lucide-react";
+import { useRef, useState, useCallback } from "react";
+import { Trophy, Code2, Shield, Globe, Bot, Star, ChevronLeft, ChevronRight } from "lucide-react";
 import { CONTENT, AWARD_GRADIENTS } from "./content";
-import { PageNav } from "./Shared";
+import { PageFooter } from "./Shared";
 import { PageProps } from "./types";
 
-const AWARD_ICONS = [Trophy, ChevronRight, Shield, Rocket, Bot, BarChart3];
-const CARD_W = 280;
+const AWARD_ICONS = [Trophy, Code2, Shield, Globe, Bot, Star];
+const CARD_W = 294; // card width + gap
 
 export default function PageAwards({ lang, page, goPage }: PageProps) {
   const c = CONTENT[lang];
-  const [aCur, setACur] = useState(0);
   const sliderRef = useRef<HTMLDivElement>(null);
+  const [cur, setCur] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStart = useRef({ x: 0, scrollLeft: 0 });
 
-  const slide = (dir: number) => {
-    const next = Math.max(0, Math.min(c.awards.length - 1, aCur + dir));
-    setACur(next);
-    sliderRef.current?.scrollTo({ left: next * CARD_W, behavior: "smooth" });
+  const total = c.awards.length;
+
+  const scrollTo = useCallback((idx: number) => {
+    const clamped = Math.max(0, Math.min(total - 1, idx));
+    setCur(clamped);
+    sliderRef.current?.scrollTo({ left: clamped * CARD_W, behavior: "smooth" });
+  }, [total]);
+
+  /* ── Mouse drag ── */
+  const onMouseDown = (e: React.MouseEvent) => {
+    setIsDragging(true);
+    dragStart.current = { x: e.pageX - (sliderRef.current?.offsetLeft ?? 0), scrollLeft: sliderRef.current?.scrollLeft ?? 0 };
+    sliderRef.current?.classList.add("dragging");
+  };
+  const onMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging || !sliderRef.current) return;
+    e.preventDefault();
+    const x = e.pageX - sliderRef.current.offsetLeft;
+    sliderRef.current.scrollLeft = dragStart.current.scrollLeft - (x - dragStart.current.x);
+  };
+  const onMouseUp = () => {
+    setIsDragging(false);
+    sliderRef.current?.classList.remove("dragging");
+    if (sliderRef.current) {
+      const idx = Math.round(sliderRef.current.scrollLeft / CARD_W);
+      setCur(Math.max(0, Math.min(total - 1, idx)));
+    }
+  };
+
+  /* ── Touch drag ── */
+  const touchStart = useRef(0);
+  const onTouchStart = (e: React.TouchEvent) => { touchStart.current = e.touches[0].clientX; };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const diff = touchStart.current - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 40) scrollTo(cur + (diff > 0 ? 1 : -1));
+  };
+
+  const onScroll = () => {
+    if (!isDragging && sliderRef.current) {
+      setCur(Math.round(sliderRef.current.scrollLeft / CARD_W));
+    }
   };
 
   return (
-    <div className="page page-dark">
-      <div style={{ background: "#0f172a", minHeight: "calc(100vh - 56px)" }}>
-        {/* Header */}
-        <div className="inner" style={{ paddingBottom: 0 }}>
-          <div className="dark-orb dark-orb-1" />
-          <div className="dark-orb dark-orb-2" />
-          <p className="sl-label">{c.secAward}</p>
-          <h2 className="sl-title">{c.awardTitle}</h2>
+    <div className="page" style={{ background: "#0f172a" }}>
+      <div className="awards-page">
+        <div className="awards-header">
+          <div className="dark-orb dark-orb-a" />
+          <div className="dark-orb dark-orb-b" />
+          <div className="dark-orb dark-orb-c" />
+          <p className="dark-label">{c.secAward}</p>
+          <h2 className="dark-title">{c.awardTitle}</h2>
+          <p className="dark-sub">{c.awardSub}</p>
         </div>
 
         {/* Slider */}
-        <div
-          ref={sliderRef}
-          className="award-slider"
-          style={{ display: "flex", overflowX: "auto", scrollSnapType: "x mandatory", gap: 12, padding: "4px 2rem 20px", scrollbarWidth: "none", cursor: "grab" }}
-        >
-          {c.awards.map((a, i) => {
-            const IconComp = AWARD_ICONS[i] ?? Trophy;
-            return (
-              <div key={i} className="acard">
-                <div className="aimg" style={{ background: AWARD_GRADIENTS[i] }}>
-                  <img
-                    src={`/images/${i + 1}.jpg`}
-                    alt={a.title}
-                    onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-                    style={{ width: "100%", height: "100%", objectFit: "cover", position: "absolute", top: 0, left: 0 }}
-                  />
-                  <div className="aimg-ph">
-                    <div className="aimg-ico" style={{ borderColor: `${a.col}44` }}>
-                      <IconComp size={20} color={a.col} />
+        <div className="slider-outer">
+          <div
+            ref={sliderRef}
+            className="slider-track"
+            onMouseDown={onMouseDown}
+            onMouseMove={onMouseMove}
+            onMouseUp={onMouseUp}
+            onMouseLeave={onMouseUp}
+            onTouchStart={onTouchStart}
+            onTouchEnd={onTouchEnd}
+            onScroll={onScroll}
+          >
+            {c.awards.map((a, i) => {
+              const Icon = AWARD_ICONS[i] ?? Trophy;
+              return (
+                <div key={i} className="award-card">
+                  <div className="award-img" style={{ background: AWARD_GRADIENTS[i] }}>
+                    <img
+                      src={`/images/${i + 1}.jpg`}
+                      alt={a.title}
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                      draggable={false}
+                    />
+                    <div className="award-glow" style={{ background: `radial-gradient(circle at 50% 100%,${a.col}28 0%,transparent 70%)` }} />
+                    <div className="award-shimmer" />
+                    <div className="award-img-body">
+                      <div className="award-ico" style={{ borderColor: `${a.col}33` }}>
+                        <Icon size={22} color={a.col} />
+                      </div>
+                      <span className="award-img-num">0{i + 1}</span>
                     </div>
-                    <span className="aimg-num">0{i + 1}</span>
+                    <div className="award-badge" style={{ borderColor: a.bc, color: a.col }}>
+                      {a.badge}
+                    </div>
                   </div>
-                  <div className="aimg-glow" style={{ background: `radial-gradient(circle at 50% 100%, ${a.col}22 0%, transparent 70%)` }} />
+                  <div className="award-body">
+                    <div className="award-year">{a.year}</div>
+                    <div className="award-title">{a.title}</div>
+                    <div className="award-desc">{a.desc}</div>
+                  </div>
                 </div>
-                <div className="abadge" style={{ borderColor: a.bc, color: a.col }}>{a.badge}</div>
-                <div className="abody">
-                  <div className="ayear">{a.year}</div>
-                  <div className="atitle">{a.title}</div>
-                  <div className="adetail">{a.desc}</div>
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
 
         {/* Controls */}
-        <div style={{ display: "flex", gap: 8, alignItems: "center", padding: "0 2rem", marginTop: 4 }}>
-          <button className="slbtn" onClick={() => slide(-1)}>
-            <ChevronLeft size={13} />
+        <div className="slider-controls">
+          <button className="slider-btn" onClick={() => scrollTo(cur - 1)} disabled={cur === 0}>
+            <ChevronLeft size={15} />
           </button>
-          <button className="slbtn" onClick={() => slide(1)}>
-            <ChevronRight size={13} />
+          <button className="slider-btn" onClick={() => scrollTo(cur + 1)} disabled={cur === total - 1}>
+            <ChevronRight size={15} />
           </button>
-          <span style={{ fontSize: 11, color: "#64748b", marginLeft: 6 }}>
-            {aCur + 1} / {c.awards.length}
-          </span>
+          <span className="slider-counter">{cur + 1} / {total}</span>
+          <div className="slider-dots">
+            {c.awards.map((_, i) => (
+              <div key={i} className={`slider-dot${cur === i ? " active" : ""}`} onClick={() => scrollTo(i)} />
+            ))}
+          </div>
         </div>
 
-        <PageNav page={page} goPage={goPage} prevLabel={c.btnPrev[2]} nextLabel={c.btnNext[2]} dark />
+        <PageFooter page={page} goPage={goPage} prevLabel={c.btnPrev[2]} nextLabel={c.btnNext[2]} dark />
       </div>
     </div>
   );

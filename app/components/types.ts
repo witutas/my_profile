@@ -4,6 +4,8 @@ export interface Project {
   org: string;
   title: string;
   desc: string;
+  link?: string;
+  linkLabel?: string;
   m1?: string; ml1?: string;
   m2?: string; ml2?: string;
   m3?: string; ml3?: string;
@@ -28,7 +30,6 @@ export interface EduItem {
   deg: string;
   det: string;
   period: string;
-  badgeGold?: boolean;
   badgeColor?: string;
 }
 
@@ -41,13 +42,14 @@ export interface Skill {
 export interface Content {
   nav: string[];
   available: string;
-  roleDS: string;
+  roles: string[];
   bio: string;
   secProj: string;
   projTitle: string;
   proj: Project[];
   secAward: string;
   awardTitle: string;
+  awardSub: string;
   awards: Award[];
   secEdu: string;
   eduTitle: string;

@@ -1,87 +1,88 @@
 "use client";
+import { MapPin } from "lucide-react";
 import { CONTENT } from "./content";
-import { PageNav } from "./Shared";
+import { PageFooter } from "./Shared";
 import { PageProps } from "./types";
 
-const LEVEL_COLORS: Record<string, { bg: string; border: string; text: string; glow: string }> = {
-  // Thai
-  "มหาวิทยาลัย": { bg: "linear-gradient(135deg,#3730a3,#6366f1)", border: "#6366f1", text: "#fff", glow: "rgba(99,102,241,0.35)" },
-  "มัธยมปลาย":   { bg: "linear-gradient(135deg,#5b21b6,#7c3aed)", border: "#7c3aed", text: "#fff", glow: "rgba(124,58,237,0.35)" },
-  "มัธยมต้น":    { bg: "linear-gradient(135deg,#075985,#0369a1)", border: "#0369a1", text: "#fff", glow: "rgba(3,105,161,0.35)" },
-  "ประถมศึกษา":  { bg: "linear-gradient(135deg,#92400e,#b45309)", border: "#b45309", text: "#fff", glow: "rgba(180,83,9,0.35)" },
-  "อนุบาล":      { bg: "linear-gradient(135deg,#14532d,#15803d)", border: "#15803d", text: "#fff", glow: "rgba(21,128,61,0.35)" },
-  // English
-  "University":    { bg: "linear-gradient(135deg,#3730a3,#6366f1)", border: "#6366f1", text: "#fff", glow: "rgba(99,102,241,0.35)" },
-  "High School":   { bg: "linear-gradient(135deg,#5b21b6,#7c3aed)", border: "#7c3aed", text: "#fff", glow: "rgba(124,58,237,0.35)" },
-  "Middle School": { bg: "linear-gradient(135deg,#075985,#0369a1)", border: "#0369a1", text: "#fff", glow: "rgba(3,105,161,0.35)" },
-  "Primary School":{ bg: "linear-gradient(135deg,#92400e,#b45309)", border: "#b45309", text: "#fff", glow: "rgba(180,83,9,0.35)" },
-  "Kindergarten":  { bg: "linear-gradient(135deg,#14532d,#15803d)", border: "#15803d", text: "#fff", glow: "rgba(21,128,61,0.35)" },
+const LEVEL_STYLE: Record<string, { bg: string; glow: string; border: string }> = {
+  University:       { bg: "linear-gradient(135deg,#3730a3,#6366f1)", glow: "rgba(99,102,241,0.4)",  border: "#6366f1" },
+  "High School":    { bg: "linear-gradient(135deg,#5b21b6,#7c3aed)", glow: "rgba(124,58,237,0.4)", border: "#7c3aed" },
+  "Middle School":  { bg: "linear-gradient(135deg,#075985,#0369a1)", glow: "rgba(3,105,161,0.4)",  border: "#0369a1" },
+  "Primary School": { bg: "linear-gradient(135deg,#92400e,#b45309)", glow: "rgba(180,83,9,0.4)",   border: "#b45309" },
+  Kindergarten:     { bg: "linear-gradient(135deg,#14532d,#15803d)", glow: "rgba(21,128,61,0.4)",  border: "#15803d" },
+  มหาวิทยาลัย:      { bg: "linear-gradient(135deg,#3730a3,#6366f1)", glow: "rgba(99,102,241,0.4)",  border: "#6366f1" },
+  มัธยมปลาย:       { bg: "linear-gradient(135deg,#5b21b6,#7c3aed)", glow: "rgba(124,58,237,0.4)", border: "#7c3aed" },
+  มัธยมต้น:        { bg: "linear-gradient(135deg,#075985,#0369a1)", glow: "rgba(3,105,161,0.4)",  border: "#0369a1" },
+  ประถมศึกษา:      { bg: "linear-gradient(135deg,#92400e,#b45309)", glow: "rgba(180,83,9,0.4)",   border: "#b45309" },
+  อนุบาล:          { bg: "linear-gradient(135deg,#14532d,#15803d)", glow: "rgba(21,128,61,0.4)",  border: "#15803d" },
 };
 
 export default function PageEducation({ lang, page, goPage }: PageProps) {
   const c = CONTENT[lang];
-
   return (
     <div className="page">
       <div className="inner">
-        {/* Orb decorations */}
-        <div className="orb orb-edu-1" />
-        <div className="orb orb-edu-2" />
-
+        <div className="orb orb-a" />
+        <div className="orb orb-b" />
         <p className="sec-label">{c.secEdu}</p>
         <h2 className="sec-title">{c.eduTitle}</h2>
 
-        {/* Timeline */}
         <div className="timeline">
           {c.edu.map((e, i) => {
-            const col = LEVEL_COLORS[e.level] ?? LEVEL_COLORS["University"];
+            const st = LEVEL_STYLE[e.level] ?? LEVEL_STYLE["University"];
             const isFirst = i === 0;
             return (
-              <div key={i} className={`tl-item${isFirst ? " tl-item-first" : ""}`}>
-                {/* Line */}
+              <div key={i} className="tl-item">
+                {/* Connector line */}
                 {i < c.edu.length - 1 && (
-                  <div className="tl-line" style={{ borderColor: col.border + "44" }} />
+                  <div className="tl-connector">
+                    <div className="tl-connector-line" style={{ borderColor: st.border }} />
+                  </div>
                 )}
 
                 {/* Badge */}
-                <div
-                  className="tl-badge"
-                  style={{
-                    background: col.bg,
-                    boxShadow: `0 0 20px ${col.glow}, 0 4px 12px rgba(0,0,0,0.15)`,
-                    border: `2px solid ${col.border}`,
-                  }}
-                >
-                  <span className="tl-badge-text">{e.badge}</span>
-                  {isFirst && <span className="tl-badge-pulse" style={{ background: col.border }} />}
+                <div className="tl-badge-wrap">
+                  <div
+                    className="tl-badge"
+                    style={{ background: st.bg, boxShadow: `0 0 18px ${st.glow}, 0 4px 10px rgba(0,0,0,0.2)` }}
+                  >
+                    {e.badge}
+                    {isFirst && (
+                      <div className="tl-badge-ring" style={{ borderColor: st.border }} />
+                    )}
+                  </div>
                 </div>
 
                 {/* Card */}
-                <div className={`tl-card${isFirst ? " tl-card-featured" : ""}`}
-                  style={isFirst ? { borderColor: "#6366f1", boxShadow: "0 0 0 1px #6366f122, 0 8px 32px rgba(99,102,241,0.12)" } : {}}
+                <div className={`tl-card${isFirst ? " featured" : ""}`}
+                  style={isFirst ? { borderColor: "#6366f133", boxShadow: "0 0 0 1px #6366f118, 0 8px 28px rgba(99,102,241,0.1)" } : {}}
                 >
-                  {isFirst && <div className="tl-card-glow" />}
+                  {isFirst && <div className="tl-card-top-bar" />}
 
-                  <div className="tl-card-top">
-                    <div>
-                      <div className="tl-level-badge" style={{ background: col.border + "18", color: col.border, border: `0.5px solid ${col.border}44` }}>
+                  <div className="tl-card-row">
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div
+                        className="tl-level-tag"
+                        style={{ background: st.border + "18", color: st.border, borderColor: st.border + "44" }}
+                      >
                         {e.level}
                       </div>
-                      <div className={`tl-inst${isFirst ? " tl-inst-featured" : ""}`}>{e.inst}</div>
+                      <div className={`tl-inst${isFirst ? " hero" : ""}`}>{e.inst}</div>
                       <div className="tl-deg" dangerouslySetInnerHTML={{ __html: e.deg }} />
                     </div>
-                    <div className="tl-period" style={{ color: isFirst ? "#6366f1" : "var(--s500)" }}>
+                    <div className="tl-period" style={{ color: isFirst ? "#6366f1" : "var(--s400)" }}>
                       {e.period}
                     </div>
                   </div>
 
                   <div className="tl-footer">
-                    <span className="tl-det">📍 {e.det}</span>
+                    <div className="tl-det">
+                      <MapPin size={11} color="var(--s400)" />{e.det}
+                    </div>
                     {e.statusType === "current" && (
-                      <span className="tl-status-live">
-                        <span className="live-dot" />
-                        {e.status}
-                      </span>
+                      <div className="tl-live">
+                        <span className="live-dot" />{e.status}
+                      </div>
                     )}
                   </div>
                 </div>
@@ -90,22 +91,20 @@ export default function PageEducation({ lang, page, goPage }: PageProps) {
           })}
         </div>
 
-        {/* Skills */}
-        <div style={{ marginTop: 48, marginBottom: 8 }}>
+        <div className="skills-section">
           <p className="sec-label" style={{ marginBottom: 16 }}>{c.skillsLabel}</p>
           <div className="skills-grid">
             {c.skills.map((s, i) => (
               <div key={i} className="skill-chip">
-                <div className="sk-icon">{s.icon}</div>
-                <div className="sk-name">{s.name}</div>
-                <div className="sk-type">{s.type}</div>
+                <div className="skill-icon">{s.icon}</div>
+                <div className="skill-name">{s.name}</div>
+                <div className="skill-type">{s.type}</div>
               </div>
             ))}
           </div>
         </div>
       </div>
-
-      <PageNav page={page} goPage={goPage} prevLabel={c.btnPrev[3]} nextLabel={c.btnNext[3]} lastPage />
+      <PageFooter page={page} goPage={goPage} prevLabel={c.btnPrev[3]} nextLabel={c.btnNext[3]} isLast />
     </div>
   );
 }
