@@ -129,7 +129,7 @@ export default function Portfolio() {
 
       {/* ── 3D CUBE (fixed, follows the chapters) ── */}
       <div className="cube-dock">
-        <Cube3D c={c} chapter={chapter} />
+        <Cube3D c={c} chapter={chapter} onSelect={goPage} />
       </div>
 
       {/* ── TOP BAR ── */}

@@ -96,7 +96,7 @@ ul, ol { list-style: none; }
   font-size: 10px; letter-spacing: .3em; color: var(--muted); font-weight: 600;
   transition: opacity .8s ease .1s, visibility 0s linear .9s;
 }
-.loader.done { opacity: 0; visibility: hidden; }
+.loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
 .loader-cube { --s: 22px; width: var(--s); height: var(--s); perspective: 300px; }
 
 /* ── CINEMA (fixed backdrop) ── */
@@ -291,7 +291,8 @@ ul, ol { list-style: none; }
 .cube-caption-num { color: var(--accent); }
 
 /* ── CHAPTERS ── */
-.journey { position: relative; z-index: 10; }
+.journey { position: relative; z-index: 10; pointer-events: none; } /* let drags reach the cube beside the text column */
+.journey > .chapter { pointer-events: auto; }
 .chapter { width: calc(var(--col) + var(--pad)); padding: 150px 0 120px var(--pad); min-height: 100vh; }
 .chapter-hero { display: flex; flex-direction: column; justify-content: center; padding-top: 120px; padding-bottom: 110px; }
 .chapter-contact { padding-bottom: 170px; display: flex; flex-direction: column; justify-content: center; }
