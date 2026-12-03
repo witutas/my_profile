@@ -1,43 +1,69 @@
 "use client";
-import { ChevronLeft, ChevronRight, Home } from "lucide-react";
 
-interface FooterProps {
-  page: number;
-  goPage: (n: number) => void;
-  prevLabel?: string;
-  nextLabel?: string;
-  dark?: boolean;
-  isLast?: boolean;
+import type { CSSProperties, ReactNode } from "react";
+
+/* ── Display headings (kept in English in both languages, like a title card) ── */
+type Line = { t: string; s?: "outline" | "grad" };
+export const HEADINGS: Record<string, Line[]> = {
+  hero: [{ t: "WITUTAS" }, { t: "THINPHRABAT", s: "outline" }, { t: "DATA × AI.", s: "grad" }],
+  exp: [{ t: "WORK" }, { t: "EXPERIENCE", s: "outline" }, { t: "THAT SHIPS.", s: "grad" }],
+  proj: [{ t: "SELECTED" }, { t: "PROJECTS", s: "outline" }, { t: "BUILT REAL.", s: "grad" }],
+  awards: [{ t: "PROVEN" }, { t: "UNDER", s: "outline" }, { t: "PRESSURE.", s: "grad" }],
+  edu: [{ t: "ALWAYS" }, { t: "LEARNING.", s: "outline" }],
+  skills: [{ t: "THE" }, { t: "TOOLKIT.", s: "outline" }],
+  contact: [{ t: "LET'S BUILD" }, { t: "SOMETHING", s: "outline" }, { t: "TOGETHER.", s: "grad" }],
+};
+
+export function Display({ id, as = "h2", className = "" }: { id: keyof typeof HEADINGS; as?: "h1" | "h2"; className?: string }) {
+  const Tag = as;
+  return (
+    <Tag className={`display ${className}`}>
+      {HEADINGS[id].map((l, i) => (
+        <span key={l.t} className={`line${l.s ? ` ${l.s}` : ""}`} style={{ "--i": i } as CSSProperties}>
+          <span className="line-inner">{l.t}</span>
+        </span>
+      ))}
+    </Tag>
+  );
 }
 
-export function PageFooter({ page, goPage, prevLabel, nextLabel, dark, isLast }: FooterProps) {
+export function Eyebrow({ num, label }: { num: number; label: string }) {
   return (
-    <div className={`page-footer${dark ? " dark" : ""}`}>
-      {prevLabel ? (
-        <button className={`nav-btn${dark ? " dark" : ""}`} onClick={() => goPage(page - 1)}>
-          <ChevronLeft size={14} />{prevLabel}
-        </button>
-      ) : <div />}
-
-      <div className="footer-dots">
-        {[0, 1, 2, 3].map((i) => (
-          <div
-            key={i}
-            className={`fdot${dark ? " dark" : ""}${page === i ? " active" : ""}`}
-            onClick={() => goPage(i)}
-          />
-        ))}
-      </div>
-
-      {isLast ? (
-        <button className="nav-btn accent" onClick={() => goPage(0)}>
-          {nextLabel}<Home size={14} />
-        </button>
-      ) : nextLabel ? (
-        <button className={`nav-btn${dark ? " dark-primary" : " primary"}`} onClick={() => goPage(page + 1)}>
-          {nextLabel}<ChevronRight size={14} />
-        </button>
-      ) : <div />}
+    <div className="eyebrow reveal">
+      <span className="hairline" />
+      {String(num).padStart(2, "0")} / {label.toUpperCase()}
     </div>
+  );
+}
+
+/* Button with corner brackets, like a HUD control */
+export function CornerButton({
+  children, onClick, href, solid, arrow = "↘", external,
+}: {
+  children: ReactNode; onClick?: () => void; href?: string; solid?: boolean; arrow?: string; external?: boolean;
+}) {
+  const cls = `journey-button${solid ? " solid" : ""}`;
+  const inner = (<><span>{children}</span><span className="button-arrow">{arrow}</span></>);
+  if (href) {
+    return (
+      <a className={cls} href={href} {...(external ? { target: "_blank", rel: "noreferrer" } : {})}>{inner}</a>
+    );
+  }
+  return <button className={cls} onClick={onClick}>{inner}</button>;
+}
+
+export function GithubIcon({ size = 14, color = "currentColor" }: { size?: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill={color} aria-hidden>
+      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+    </svg>
+  );
+}
+
+export function LinkedinIcon({ size = 14, color = "currentColor" }: { size?: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={color} aria-hidden>
+      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+    </svg>
   );
 }

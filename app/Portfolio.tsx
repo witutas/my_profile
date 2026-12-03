@@ -1,135 +1,196 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Home, Monitor, Trophy, GraduationCap, ChevronRight } from "lucide-react";
-import { CONTENT } from "./components/content";
+import { useState, useEffect, useCallback } from "react";
+import { Moon, Sun } from "lucide-react";
+import { CONTENT, PAGE_COUNT } from "./components/content";
 import { Lang } from "./components/types";
 import PageHome from "./components/PageHome";
+import PageExperience from "./components/PageExperience";
 import PageProjects from "./components/PageProjects";
 import PageAwards from "./components/PageAwards";
 import PageEducation from "./components/PageEducation";
+import PageSkills from "./components/PageSkills";
+import PageContact from "./components/PageContact";
+import Starfield from "./components/Starfield";
+import Cube3D from "./components/Cube3D";
 
-const NAV_ICONS = [Home, Monitor, Trophy, GraduationCap];
-const PAGE_HASHES = ["#home", "#projects", "#awards", "#education"];
-const NPAGES = 4;
+type Theme = "light" | "dark";
+const IDS = ["profile", "experience", "projects", "awards", "education", "skills", "contact"];
 
 export default function Portfolio() {
   const [lang, setLang] = useState<Lang>("th");
-  const [page, setPage] = useState(0);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [theme, setTheme] = useState<Theme>("dark");
+  const [chapter, setChapter] = useState(0);
+  const [progress, setProgress] = useState(0);
+  const [loaded, setLoaded] = useState(false);
 
   const c = CONTENT[lang];
 
-  /* ── Restore page from URL hash on mount ── */
+  /* ── Restore language + theme (the theme attribute is already set by the inline script in layout) ── */
   useEffect(() => {
-    const hash = window.location.hash;
-    const idx = PAGE_HASHES.indexOf(hash);
-    if (idx >= 0) setPage(idx);
-
-    /* Restore lang from localStorage */
-    const savedLang = localStorage.getItem("portfolio-lang") as Lang | null;
+    let savedLang: string | null = null;
+    try { savedLang = localStorage.getItem("portfolio-lang"); } catch { /* storage unavailable */ }
+    const t = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from browser-only state
+    setTheme(t);
     if (savedLang === "en" || savedLang === "th") setLang(savedLang);
-
-    setMounted(true);
+    const timer = window.setTimeout(() => setLoaded(true), 900);
+    return () => window.clearTimeout(timer);
   }, []);
 
-  /* ── Sync URL hash when page changes ── */
-  useEffect(() => {
-    if (!mounted) return;
-    window.location.hash = PAGE_HASHES[page];
-  }, [page, mounted]);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
-  /* ── Save lang preference ── */
   const switchLang = (l: Lang) => {
     setLang(l);
-    localStorage.setItem("portfolio-lang", l);
+    try { localStorage.setItem("portfolio-lang", l); } catch { /* storage unavailable */ }
   };
 
-  /* ── Keyboard navigation ── */
+  const toggleTheme = () => {
+    const next: Theme = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("portfolio-theme", next); } catch { /* storage unavailable */ }
+  };
+
+  /* ── Track the active chapter and overall progress while scrolling ── */
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") setPage((p) => Math.min(p + 1, NPAGES - 1));
-      if (e.key === "ArrowLeft") setPage((p) => Math.max(p - 1, 0));
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const mid = window.innerHeight * 0.5;
+      let idx = 0;
+      document.querySelectorAll<HTMLElement>("section[data-chapter]").forEach((el, i) => {
+        if (el.getBoundingClientRect().top <= mid) idx = i;
+      });
+      setChapter(idx);
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setProgress(max > 0 ? window.scrollY / max : 0);
     };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(measure); };
+    measure();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
-  const goPage = (n: number) => {
-    setPage(n);
-    setSidebarOpen(false);
-  };
+  /* ── Reveal-on-scroll for headings, panels and text ── */
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }),
+      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
+    );
+    document.querySelectorAll(".reveal, .display").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [lang]);
 
-  if (!mounted) return null;
+  /* ── Keep the hash in sync so chapters can be linked ── */
+  useEffect(() => {
+    if (!loaded) return;
+    window.history.replaceState(null, "", `#${IDS[chapter]}`);
+  }, [chapter, loaded]);
+
+  const goPage = useCallback((n: number) => {
+    const i = Math.max(0, Math.min(PAGE_COUNT - 1, n));
+    document.getElementById(IDS[i])?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
+  /* Arrow keys / PageUp / PageDown jump between chapters */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && e.target.closest("input, textarea, [role=slider]")) return;
+      if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); goPage(chapter + 1); }
+      if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goPage(chapter - 1); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [chapter, goPage]);
+
+  const pageProps = { lang, page: chapter, goPage };
 
   return (
-    <>
-      <link rel="stylesheet" href="/globals.css" />
-      <div className={`portfolio-root${lang === "th" ? " lang-th" : ""}`}>
+    <div className="site" data-chapter={chapter}>
+      {/* ── LOADER ── */}
+      <div className={`loader${loaded ? " done" : ""}`} aria-hidden={loaded}>
+        <div className="loader-cube"><div className="mini-cube"><i /><i /><i /><i /><i /><i /></div></div>
+        <span>{c.loading}</span>
+      </div>
 
-        {/* ── SIDEBAR ── */}
-        <div
-          className={`sidebar${sidebarOpen ? " open" : ""}`}
-          onMouseEnter={() => setSidebarOpen(true)}
-          onMouseLeave={() => setSidebarOpen(false)}
-        >
-          <div className="sb-logo">WT</div>
+      {/* ── CINEMA (fixed background) ── */}
+      <div className="cinema" aria-hidden>
+        <div className="cinema-glow" />
+        <Starfield theme={theme} />
+        <div className="vignette" />
+        <div className="grain" />
+      </div>
 
-          {NAV_ICONS.map((Icon, i) => (
-            <button
-              key={i}
-              className={`nav-item${page === i ? " active" : ""}`}
-              onClick={() => goPage(i)}
-            >
-              <span className="nav-icon-wrap"><Icon size={16} /></span>
-              <span className="nav-label">{c.nav[i]}</span>
+      {/* ── 3D CUBE (fixed, follows the chapters) ── */}
+      <div className="cube-dock">
+        <Cube3D c={c} chapter={chapter} />
+      </div>
+
+      {/* ── TOP BAR ── */}
+      <header className="topbar">
+        <button className="identity" onClick={() => goPage(0)} aria-label="Back to top">
+          <svg viewBox="0 0 42 42" aria-hidden>
+            <path d="M21 4 36 12.5v17L21 38 6 29.5v-17Z" />
+            <path d="M6 12.5 21 21l15-8.5M21 21v17" />
+          </svg>
+          <span>WITUTAS<small>THINPHRABAT · PORTFOLIO</small></span>
+        </button>
+
+        <nav className="toplinks" aria-label="Primary">
+          <button className="text-link" onClick={() => goPage(1)}>{c.chapters[1]}</button>
+          <button className="text-link" onClick={() => goPage(2)}>{c.chapters[2]}</button>
+          <button className="text-link" onClick={() => goPage(6)}>{c.chapters[6]} <span>↗</span></button>
+        </nav>
+
+        <div className="header-actions">
+          <span className="live-tag"><i />{c.available.toUpperCase()}</span>
+          <div className="lang-sw" role="group" aria-label="Language">
+            <button className={lang === "th" ? "active" : ""} onClick={() => switchLang("th")}>TH</button>
+            <span>/</span>
+            <button className={lang === "en" ? "active" : ""} onClick={() => switchLang("en")}>EN</button>
+          </div>
+          <button
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? c.themeLight : c.themeDark}
+            title={theme === "dark" ? c.themeLight : c.themeDark}
+          >
+            <span className="theme-icon">{theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}</span>
+            <span className="theme-label">{theme === "dark" ? c.themeLight : c.themeDark}</span>
+          </button>
+        </div>
+      </header>
+
+      {/* ── CHAPTERS ── */}
+      <main className="journey">
+        <PageHome {...pageProps} />
+        <PageExperience {...pageProps} />
+        <PageProjects {...pageProps} />
+        <PageAwards {...pageProps} />
+        <PageEducation {...pageProps} />
+        <PageSkills {...pageProps} />
+        <PageContact {...pageProps} />
+      </main>
+
+      {/* ── BOTTOM HUD ── */}
+      <footer className="hud">
+        <div className="travel-hint"><span className="scroll-mouse" /><span>{c.scrollHint}</span></div>
+        <nav className="chapter-nav" aria-label="Chapters">
+          <div className="route-track"><div className="route-progress" style={{ width: `${progress * 100}%` }} /></div>
+          {c.chapters.map((name, i) => (
+            <button key={name} onClick={() => goPage(i)} aria-current={chapter === i ? "step" : undefined} className={chapter === i ? "active" : ""}>
+              <b>{String(i + 1).padStart(2, "0")}</b><span>{name}</span>
             </button>
           ))}
-
-          <div className="sb-hint">
-            <ChevronRight size={10} color="var(--s300)" />
-            <span className="sb-hint-text">hover to expand</span>
-          </div>
-        </div>
-
-        {/* ── MAIN ── */}
-        <div className="main">
-
-          {/* TOPBAR */}
-          <div className="topbar">
-            <span className="topbar-title">Witutas Thinphrabat</span>
-
-            <nav className="topbar-nav">
-              {c.nav.map((n, i) => (
-                <button
-                  key={i}
-                  className={`tbn${page === i ? " active" : ""}`}
-                  onClick={() => goPage(i)}
-                >
-                  {n}
-                </button>
-              ))}
-            </nav>
-
-            <div className="lang-sw">
-              <button className={`lang-btn${lang === "th" ? " active" : ""}`} onClick={() => switchLang("th")}>TH</button>
-              <button className={`lang-btn${lang === "en" ? " active" : ""}`} onClick={() => switchLang("en")}>EN</button>
-            </div>
-          </div>
-
-          {/* PAGES */}
-          <div className="pages-wrap">
-            <div className="pages-track" style={{ transform: `translateX(-${page * 25}%)` }}>
-              <PageHome     lang={lang} page={page} goPage={goPage} />
-              <PageProjects lang={lang} page={page} goPage={goPage} />
-              <PageAwards   lang={lang} page={page} goPage={goPage} />
-              <PageEducation lang={lang} page={page} goPage={goPage} />
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </>
+        </nav>
+        <div className="hud-count"><b>{String(chapter + 1).padStart(2, "0")}</b> / {String(PAGE_COUNT).padStart(2, "0")}</div>
+      </footer>
+    </div>
   );
 }

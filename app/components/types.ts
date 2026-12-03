@@ -1,14 +1,43 @@
 export type Lang = "th" | "en";
 
+export type ProjIcon = "network" | "chain" | "code" | "cpu" | "sprout" | "chart";
+
 export interface Project {
   org: string;
   title: string;
   desc: string;
+  points?: string[];
+  stats?: Stat[];
+  tags: string[];
+  icon: ProjIcon;
   link?: string;
   linkLabel?: string;
-  m1?: string; ml1?: string;
-  m2?: string; ml2?: string;
-  m3?: string; ml3?: string;
+  featured?: boolean;
+  dark?: boolean;
+}
+
+export interface Stat {
+  val: string;
+  lbl: string;
+}
+
+export interface ExpGroup {
+  heading: string;
+  points: string[];
+}
+
+export interface Experience {
+  role: string;
+  company: string;
+  short: string;
+  period: string;
+  summary: string;
+  groups: ExpGroup[];
+  tags: string[];
+  stats: Stat[];
+  accent: string;
+  link?: string;
+  linkLabel?: string;
 }
 
 export interface Award {
@@ -39,11 +68,39 @@ export interface Skill {
   type: string;
 }
 
+export type SkillKey = "data" | "backend" | "frontend" | "tools";
+
+export interface SkillGroup {
+  key: SkillKey;
+  title: string;
+  short: string;
+  subtitle: string;
+  items: string[];
+}
+
 export interface Content {
+  chapters: string[];
+  heroCta: string;
+  heroContact: string;
+  intros: { exp: string; proj: string; awards: string; edu: string; skills: string; contact: string };
+  scrollHint: string;
+  dragHint: string;
+  themeLight: string;
+  themeDark: string;
+  loading: string;
   nav: string[];
   available: string;
   roles: string[];
   bio: string;
+  stats: Stat[];
+  cubeHint: string;
+  cubeProfile: string;
+  cubeExp: string;
+  cubeRole: string;
+  secExp: string;
+  expTitle: string;
+  expSub: string;
+  exp: Experience[];
   secProj: string;
   projTitle: string;
   proj: Project[];
@@ -55,7 +112,9 @@ export interface Content {
   eduTitle: string;
   edu: EduItem[];
   skillsLabel: string;
-  skills: Skill[];
+  skillGroups: SkillGroup[];
+  otherSkillsLabel: string;
+  otherSkills: Skill[];
   btnNext: string[];
   btnPrev: string[];
 }
