@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { Content } from "./types";
+import { Content, Lang } from "./types";
+import { GALLERY } from "./gallery";
 
 /*
   Scroll drives the cube: every chapter (section[data-chapter]) owns one face.
@@ -12,12 +13,15 @@ import { Content } from "./types";
   that is facing you and the page scrolls to that face's chapter. While the page
   travels there the cube stays locked on the chosen face.
 
-  chapter → face:  0 front · 1 right · 2 back · 3 left · 4 top · 5 bottom · 6 front
+  chapter → face:  0 front · 1 top · 2 right · 3 back · 4 left · 5 bottom · 6 front
+  Each step goes to a face next to the one before, so the cube never flips
+  through an unrelated face on the way. The top and bottom faces are turned in
+  their own plane (globals.css) so they read upright at these angles.
 */
 const TARGETS: [number, number][] = [
-  [0, 0], [0, -90], [0, -180], [0, -270], [-90, -360], [90, -360], [0, -360],
+  [0, 0], [-90, -90], [0, -90], [0, -180], [0, -270], [90, -270], [0, -360],
 ];
-const SIDES = [0, 1, 2, 3]; // front, right, back, left → chapters 0–3
+const SIDES = [0, 2, 3, 4]; // front, right, back, left → their chapters
 const VIEW = { rx: -11, ry: -19 }; // constant viewing angle so the cube always reads as 3D
 const REST_SPEED = 0.06; // deg/frame under which a released cube counts as stopped
 const MAX_LOCK_MS = 3500;
@@ -45,7 +49,7 @@ function scrollTarget() {
 
 /* Which chapter's face is pointing at the viewer for a given cube rotation */
 function chapterFacing(rx: number, ry: number) {
-  if (rx <= -45) return 4;
+  if (rx <= -45) return 1;
   if (rx >= 45) return 5;
   const n = ((-ry % 360) + 360) % 360;
   return SIDES[Math.round(n / 90) % 4];
@@ -53,11 +57,12 @@ function chapterFacing(rx: number, ry: number) {
 
 interface Props {
   c: Content;
+  lang: Lang;
   chapter: number;
   onSelect: (chapter: number) => void;
 }
 
-export default function Cube3D({ c, chapter, onSelect }: Props) {
+export default function Cube3D({ c, lang, chapter, onSelect }: Props) {
   const cubeRef = useRef<HTMLDivElement>(null);
   const selectRef = useRef(onSelect);
   const chapterRef = useRef(chapter);
@@ -111,7 +116,9 @@ export default function Cube3D({ c, chapter, onSelect }: Props) {
       const wobX = reduce ? 0 : Math.sin(now / 1700) * 2.5;
       const wobY = reduce ? 0 : Math.sin(now / 2300) * 4;
       const rx = clamp(s.brx + s.ox, -90, 90) + VIEW.rx + wobX;
-      const ry = s.bry + s.oy + VIEW.ry + wobY;
+      /* the side-on viewing angle fades out toward the top and bottom faces, so they face you squarely */
+      const k = Math.cos((clamp(s.brx + s.ox, -90, 90) * Math.PI) / 180);
+      const ry = s.bry + s.oy + (VIEW.ry + wobY) * k;
       if (cubeRef.current) cubeRef.current.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
       raf = requestAnimationFrame(tick);
     };
@@ -171,11 +178,11 @@ export default function Cube3D({ c, chapter, onSelect }: Props) {
               <div className="cf-head"><span className="cf-num">01</span><span className="cf-sub">{ch[0]}</span></div>
               <div className="cf-mono">WT</div>
               <div className="cf-name">Witutas<br /><em>Thinphrabat</em></div>
-              <div className="cf-role">Data · AI · Full-stack</div>
+              <div className="cf-role">{c.cubeRole}</div>
             </div>
 
             {/* 02 EXPERIENCE */}
-            <div className={`cube-face face-right${on(1)}`}>
+            <div className={`cube-face face-top${on(1)}`}>
               <div className="cf-grid" />
               <div className="cf-head"><span className="cf-num">02</span><span className="cf-sub">{ch[1]}</span></div>
               <div className="cf-list">
@@ -189,7 +196,7 @@ export default function Cube3D({ c, chapter, onSelect }: Props) {
             </div>
 
             {/* 03 PROJECTS */}
-            <div className={`cube-face face-back${on(2)}`}>
+            <div className={`cube-face face-right${on(2)}`}>
               <div className="cf-grid" />
               <div className="cf-head"><span className="cf-num">03</span><span className="cf-sub">{ch[2]}</span></div>
               <div className="cf-big">0{c.proj.length}</div>
@@ -199,16 +206,16 @@ export default function Cube3D({ c, chapter, onSelect }: Props) {
             </div>
 
             {/* 04 AWARDS */}
-            <div className={`cube-face face-left${on(3)}`}>
+            <div className={`cube-face face-back${on(3)}`}>
               <div className="cf-grid" />
               <div className="cf-head"><span className="cf-num">04</span><span className="cf-sub">{ch[3]}</span></div>
               <ol className="cf-ol cf-ol-lg">
-                {c.awards.map((a) => <li key={a.title}>{a.title}</li>)}
+                {GALLERY.filter((g) => g.cube).map((g) => <li key={g.id}>{g.cube![lang]}</li>)}
               </ol>
             </div>
 
             {/* 05 EDUCATION */}
-            <div className={`cube-face face-top${on(4)}`}>
+            <div className={`cube-face face-left${on(4)}`}>
               <div className="cf-grid" />
               <div className="cf-head"><span className="cf-num">05</span><span className="cf-sub">{ch[4]}</span></div>
               <div className="cf-mono cf-mono-alt">CU</div>

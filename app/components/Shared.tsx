@@ -5,13 +5,13 @@ import type { CSSProperties, ReactNode } from "react";
 /* ── Display headings (kept in English in both languages, like a title card) ── */
 type Line = { t: string; s?: "outline" | "grad" };
 export const HEADINGS: Record<string, Line[]> = {
-  hero: [{ t: "WITUTAS" }, { t: "THINPHRABAT", s: "outline" }, { t: "DATA × AI.", s: "grad" }],
-  exp: [{ t: "WORK" }, { t: "EXPERIENCE", s: "outline" }, { t: "THAT SHIPS.", s: "grad" }],
-  proj: [{ t: "SELECTED" }, { t: "PROJECTS", s: "outline" }, { t: "BUILT REAL.", s: "grad" }],
-  awards: [{ t: "PROVEN" }, { t: "UNDER", s: "outline" }, { t: "PRESSURE.", s: "grad" }],
-  edu: [{ t: "ALWAYS" }, { t: "LEARNING.", s: "outline" }],
-  skills: [{ t: "THE" }, { t: "TOOLKIT.", s: "outline" }],
-  contact: [{ t: "LET'S BUILD" }, { t: "SOMETHING", s: "outline" }, { t: "TOGETHER.", s: "grad" }],
+  hero: [{ t: "WITUTAS" }, { t: "THINPHRABAT", s: "outline" }],
+  exp: [{ t: "WORK" }, { t: "EXPERIENCE", s: "outline" }],
+  proj: [{ t: "SELECTED" }, { t: "PROJECTS", s: "outline" }],
+  awards: [{ t: "AWARDS &" }, { t: "ACTIVITIES", s: "outline" }],
+  edu: [{ t: "EDUCATION" }],
+  skills: [{ t: "SKILLS" }, { t: "& TOOLS", s: "outline" }],
+  contact: [{ t: "GET IN" }, { t: "TOUCH", s: "outline" }],
 };
 
 export function Display({ id, as = "h2", className = "" }: { id: keyof typeof HEADINGS; as?: "h1" | "h2"; className?: string }) {

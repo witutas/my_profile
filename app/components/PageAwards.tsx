@@ -1,26 +1,45 @@
 "use client";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { CONTENT } from "./content";
+import { GALLERY, GALLERY_CATS, LEVEL_LABEL, type GalleryCat } from "./gallery";
 import { Display, Eyebrow } from "./Shared";
 import { PageProps } from "./types";
 
 export default function PageAwards({ lang }: PageProps) {
   const c = CONTENT[lang];
-  const track = useRef<HTMLDivElement>(null);
-  const [cur, setCur] = useState(0);
-  const total = c.awards.length;
+  const [cat, setCat] = useState<GalleryCat>("competition");
+  const [open, setOpen] = useState<{ item: number; img: number } | null>(null);
+  const items = GALLERY.filter((g) => g.cat === cat);
+  const count = (k: GalleryCat) => GALLERY.filter((g) => g.cat === k).length;
+  const beyond = lang === "th" ? "นอกเหนือการแข่งขัน" : "Beyond competitions";
 
-  const cardStep = () => {
-    const el = track.current?.querySelector<HTMLElement>(".award");
-    return el ? el.offsetWidth + 16 : 300;
-  };
-  const go = (i: number) => {
-    const n = Math.max(0, Math.min(total - 1, i));
-    track.current?.scrollTo({ left: n * cardStep(), behavior: "smooth" });
-  };
-  const onScroll = () => {
-    if (track.current) setCur(Math.round(track.current.scrollLeft / cardStep()));
-  };
+  const step = useCallback((d: number) => {
+    setOpen((o) => {
+      if (!o) return o;
+      const n = items[o.item].images.length;
+      return { item: o.item, img: (o.img + d + n) % n };
+    });
+  }, [items]);
+
+  /* keyboard + scroll lock while the viewer is open */
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(null);
+      else if (e.key === "ArrowRight") step(1);
+      else if (e.key === "ArrowLeft") step(-1);
+      else return;
+      e.preventDefault();
+      e.stopImmediatePropagation(); // keep the page's chapter keys from firing
+    };
+    window.addEventListener("keydown", onKey, true);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey, true); document.body.style.overflow = prev; };
+  }, [open, step]);
+
+  const cur = open ? items[open.item] : null;
 
   return (
     <section className="chapter" data-chapter="3" id="awards">
@@ -28,36 +47,80 @@ export default function PageAwards({ lang }: PageProps) {
       <Display id="awards" />
       <p className="lead reveal">{c.intros.awards}</p>
 
-      <div className="awards reveal">
-        <div className="awards-track" ref={track} onScroll={onScroll}>
-          {c.awards.map((a, i) => (
-            <article key={a.title} className="award">
-              <div className="award-img">
-                <img
-                  src={`/images/${i + 1}.jpg`}
-                  alt={a.title}
-                  loading="lazy"
-                  draggable={false}
-                  onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-                />
-                <span className="award-n">{String(i + 1).padStart(2, "0")}</span>
-                {a.badge && <span className="award-badge">{a.badge}</span>}
-              </div>
-              <div className="award-body">
-                <div className="micro">{a.year}</div>
-                <h3>{a.title}</h3>
-                <p>{a.desc}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-        <div className="awards-controls">
-          <button className="hud-btn" onClick={() => go(cur - 1)} disabled={cur <= 0} aria-label="Previous">←</button>
-          <button className="hud-btn" onClick={() => go(cur + 1)} disabled={cur >= total - 1} aria-label="Next">→</button>
-          <div className="awards-progress"><i style={{ width: `${((cur + 1) / total) * 100}%` }} /></div>
-          <span className="micro">{String(cur + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}</span>
-        </div>
+      <div className="gal-tabs reveal" role="tablist">
+        {(["main", "extra"] as const).map((group) => (
+          <div key={group} className={`gal-tab-row gal-tab-row-${group}`}>
+            {group === "extra" && <span className="gal-divider">{beyond}</span>}
+            {GALLERY_CATS.filter((k) => k.group === group).map((k) => (
+              <button
+                key={k.key}
+                role="tab"
+                aria-selected={cat === k.key}
+                className={`gal-tab${cat === k.key ? " active" : ""}`}
+                onClick={() => setCat(k.key)}
+              >
+                {k[lang]}<b>{String(count(k.key)).padStart(2, "0")}</b>
+              </button>
+            ))}
+          </div>
+        ))}
       </div>
+
+      <div className="gal-grid" key={cat}>
+        {items.map((g, i) => (
+          <button key={g.id} className="gal-card" onClick={() => setOpen({ item: i, img: 0 })} style={{ animationDelay: `${i * 60}ms` }}>
+            <span className="gal-img">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={g.images[0]} alt={g.title[lang]} loading="lazy" draggable={false} />
+              {g.level && <span className="gal-level">{LEVEL_LABEL[g.level][lang]}</span>}
+              {g.images.length > 1 && <span className="gal-count">+{g.images.length - 1}</span>}
+              <span className="gal-zoom">↗</span>
+            </span>
+            <span className="gal-body">
+              <span className="micro">{g.meta[lang]}{g.year ? ` · ${g.year}` : ""}</span>
+              <span className="gal-title">{g.title[lang]}</span>
+              {g.note && <span className="gal-note">{g.note[lang]}</span>}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {open && cur && createPortal(
+        <div className="lightbox" role="dialog" aria-modal="true" aria-label={cur.title[lang]} onClick={() => setOpen(null)}>
+          <div className="lb-inner" onClick={(e) => e.stopPropagation()}>
+            <div className="lb-stage">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img key={cur.images[open.img]} src={cur.images[open.img]} alt={cur.title[lang]} />
+              {cur.images.length > 1 && (
+                <>
+                  <button className="lb-nav prev" onClick={() => step(-1)} aria-label="Previous">←</button>
+                  <button className="lb-nav next" onClick={() => step(1)} aria-label="Next">→</button>
+                </>
+              )}
+            </div>
+            <div className="lb-caption">
+              <div>
+                <div className="micro">{cur.meta[lang]}{cur.year ? ` · ${cur.year}` : ""}</div>
+                <h3>{cur.title[lang]}</h3>
+                {cur.note && <p>{cur.note[lang]}</p>}
+              </div>
+              <span className="lb-count">{String(open.img + 1).padStart(2, "0")} / {String(cur.images.length).padStart(2, "0")}</span>
+            </div>
+            {cur.images.length > 1 && (
+              <div className="lb-thumbs">
+                {cur.images.map((src, j) => (
+                  <button key={src} className={j === open.img ? "active" : ""} onClick={() => setOpen({ item: open.item, img: j })}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={src} alt="" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <button className="lb-close" onClick={() => setOpen(null)} aria-label="Close">✕</button>
+        </div>,
+        document.body,
+      )}
     </section>
   );
 }
