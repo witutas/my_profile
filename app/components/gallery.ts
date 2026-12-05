@@ -128,7 +128,7 @@ export const GALLERY: GalleryItem[] = [
     id: "km-robot-training", cat: "camp", level: "school",
     title: { th: "อบรมการเขียนโปรแกรมควบคุมหุ่นยนต์", en: "Robot Programming Training" },
     meta: { th: "โรงเรียนเตรียมอุดมศึกษาภาคใต้", en: "Triam Udom Suksa School of the South" },
-    images: img("km-robot-training", 3),
+    images: ["/images/awards/km-robot-training-1.jpg", "/images/awards/km-robot-training-3.jpg"],
   },
   {
     id: "km-science-psu", cat: "camp",
